@@ -188,8 +188,10 @@ class EheimDigitalHub:
 
     async def parse_usrdta(self, msg: UsrDtaPacket) -> None:
         """Parse a USRDTA packet."""
-        if msg["from"] not in self.devices:
+        if (device := self.devices.get(msg["from"])) is None:
             await self.add_device(msg)
+        else:
+            device.usrdta = msg
 
     async def parse_message(self, msg: dict[str, Any]) -> None:
         """Parse a received message."""
