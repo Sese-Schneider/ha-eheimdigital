@@ -2,6 +2,8 @@
 
 import asyncio
 import json
+import logging
+from collections.abc import Iterator
 from pathlib import Path
 from types import MappingProxyType
 from typing import Self
@@ -32,6 +34,7 @@ USRDTA = {
     "version": 5,
     "revision": [2022, 2022],
     "sysLED": 50,
+    "timezone": 60,
 }
 
 
@@ -103,14 +106,6 @@ class Env:
         from custom_components.eheimdigital_alt import coordinator
         from custom_components.eheimdigital_alt.lib import hub
 
-        # Home Assistant only logs a warning for custom integrations here, but it does
-        # not recognize them by their path on Windows and raises an error.
-        self.monkeypatch.setattr(
-            device_registry,
-            "_report_deprecated_mapping_use",
-            lambda _: None,
-            raising=False,
-        )
         self.session = ClientSession()
         self.monkeypatch.setattr(
             coordinator, "async_get_clientsession", lambda _: self.session
@@ -175,9 +170,19 @@ class Env:
 
 
 @pytest.fixture
-def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Env:
-    """Return the environment."""
-    return Env(tmp_path, monkeypatch)
+def env(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> Iterator[Env]:
+    """Return the environment and fail if the integration logs a problem."""
+    yield Env(tmp_path, monkeypatch)
+    assert not [
+        record.getMessage()
+        for record in caplog.get_records("call")
+        if record.levelno >= logging.WARNING
+        and "eheimdigital" in record.name + record.getMessage()
+    ]
 
 
 def test_sensors(env: Env) -> None:
@@ -252,6 +257,35 @@ def test_system_led(env: Env) -> None:
 
             # Only the LED level changes, no heater setting.
             assert {p["title"] for p in env.heater.received} == {"USRDTA"}
+
+    asyncio.run(run())
+
+
+def test_climate_and_second_device(env: Env) -> None:
+    """The climate entity shows temperatures; a second device links to the main one."""
+    second = "00:00:00:00:00:03"
+
+    async def run() -> None:
+        async with env:
+            await env.setup()
+            hub = env.entry.runtime_data.hub
+            await hub.parse_message({**USRDTA, "from": second, "name": "Second"})
+            await hub.parse_message({**HEATER_DATA, "from": second})
+            await env.settle()
+
+            climate = env.hass.states.get(
+                env.registry.async_get_entity_id("climate", DOMAIN, MAC)
+            )
+            assert climate.attributes["temperature"] == 24
+            assert climate.attributes["current_temperature"] == 24.2
+
+            entry_id = env.registry.async_get_entity_id("climate", DOMAIN, second)
+            devices = device_registry.async_get(env.hass)
+            device = devices.async_get(env.registry.async_get(entry_id).device_id)
+            main = devices.async_get(
+                env.registry.async_get(climate.entity_id).device_id
+            )
+            assert device.via_device_id == main.id
 
     asyncio.run(run())
 
