@@ -3,6 +3,14 @@
 All notable changes to this integration are listed here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## 1.1.2 - 2026-12-22
+
+### Fixed
+
+- Entities become unavailable when the device does not answer for 30 seconds, for
+  example without power. Before, they kept their last values. The integration
+  connects again when the device is back.
+
 ## 1.1.1 - 2026-12-22
 
 ### Changed

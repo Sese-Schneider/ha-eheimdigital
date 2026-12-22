@@ -46,13 +46,21 @@ class FakeHeater:
         self.usrdta = dict(USRDTA)
         self.data = dict(HEATER_DATA)
         self.received: list[dict] = []
+        self.connections = 0
+        self.online = True
 
     async def handle(self, request: web.Request) -> web.WebSocketResponse:
         """Answer requests and store new values, as the device does."""
         ws = web.WebSocketResponse()
         await ws.prepare(request)
+        self.connections += 1
         await ws.send_json(self.usrdta)
         async for msg in ws:
+            if not self.online:
+                # Without power, the heater does not even confirm a disconnect.
+                while not self.online:
+                    await asyncio.sleep(0.05)
+                return ws
             packet = json.loads(msg.data)
             match packet["title"]:
                 case "GET_USRDTA":
@@ -76,6 +84,7 @@ class Env:
         self.path = path
         self.monkeypatch = monkeypatch
         self.heater = FakeHeater()
+        self.expected_log: str | None = None
 
     async def __aenter__(self) -> Self:
         """Start the fake heater and Home Assistant."""
@@ -145,6 +154,7 @@ class Env:
 
     async def __aexit__(self, *_: object) -> None:
         """Stop everything."""
+        self.heater.online = True
         await self.hass.config_entries.async_unload(self.entry.entry_id)
         await self.session.close()
         await self.hass.async_stop(force=True)
@@ -176,13 +186,19 @@ def env(
     caplog: pytest.LogCaptureFixture,
 ) -> Iterator[Env]:
     """Return the environment and fail if the integration logs a problem."""
-    yield Env(tmp_path, monkeypatch)
-    assert not [
+    env = Env(tmp_path, monkeypatch)
+    yield env
+    messages = [
         record.getMessage()
         for record in caplog.get_records("call")
         if record.levelno >= logging.WARNING
         and "eheimdigital" in record.name + record.getMessage()
     ]
+    if env.expected_log is None:
+        assert not messages
+    else:
+        assert len(messages) == 1
+        assert env.expected_log in messages[0]
 
 
 def test_sensors(env: Env) -> None:
@@ -287,6 +303,42 @@ def test_climate_and_second_device(env: Env) -> None:
             )
             assert device.via_device_id == main.id
 
+    asyncio.run(run())
+
+
+def test_offline_heater(env: Env, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Without an answer, the entities are unavailable until the heater is back."""
+    entities = (("sensor", "current_temperature"), ("light", "system_led"))
+
+    async def refresh() -> None:
+        await env.entry.runtime_data.async_refresh()
+        await env.settle()
+
+    async def run() -> None:
+        async with env:
+            await env.setup()
+            monkeypatch.setattr(
+                "custom_components.eheimdigital_alt.coordinator.RESPONSE_TIMEOUT",
+                0.3,
+                raising=False,
+            )
+            await refresh()
+            assert env.heater.connections == 1
+
+            # The connection stays open, but the heater does not answer.
+            env.heater.online = False
+            await refresh()
+            for entity in entities:
+                assert env.state(*entity).state == "unavailable"
+
+            env.heater.online = True
+            env.heater.data["isTemp"] = 251
+            await refresh()
+            assert env.heater.connections == 2
+            assert env.state("sensor", "current_temperature").state == "25.1"
+            assert env.state("light", "system_led").state == "on"
+
+    env.expected_log = "No response from the device"
     asyncio.run(run())
 
 
