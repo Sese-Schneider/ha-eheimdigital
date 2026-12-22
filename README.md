@@ -1,8 +1,7 @@
 # EHEIM Alt for Home Assistant
 
-An alternative HACS custom integration for EHEIM Digital devices. It is a fork
-of the HACS integration by [@jowi24](https://github.com/jowi24) and embeds the
-required EHEIM client library.
+An alternative HACS custom integration for EHEIM Digital devices. It
+embeds the required EHEIM client library.
 
 ## Differences from the built-in integration
 
@@ -20,7 +19,7 @@ and [eheimdigital Codeberg PR #8](https://codeberg.org/autinerd/eheimdigital/pul
 
 1. Install [HACS](https://hacs.xyz/) if it is not installed already.
 2. In HACS, open the menu and select **Custom repositories**.
-3. Add `https://github.com/Sese-Schneider/ha-eheimdigital` as an
+3. Add `https://github.com/jowi24/ha-eheimdigital-ledcontrol` as an
    **Integration** repository.
 4. Install **EHEIM Alt**.
 5. Restart Home Assistant.
@@ -32,8 +31,8 @@ installed next to the built-in **EHEIM Digital** integration. Do not configure
 both against the same EHEIM hub at the same time: each maintains its own
 WebSocket connection.
 
-Config entries of the original HACS integration are not migrated. Remove the
-original integration and add **EHEIM Alt** again.
+Config entries of versions before 0.2.0 are not migrated because the domain
+changed. Remove the old integration and add **EHEIM Alt** again.
 
 ## Development
 

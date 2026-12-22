@@ -3,7 +3,7 @@
   "name": "EHEIM Alt",
   "codeowners": ["@jowi24"],
   "config_flow": true,
-  "documentation": "https://github.com/Sese-Schneider/ha-eheimdigital",
+  "documentation": "https://github.com/jowi24/ha-eheimdigital-ledcontrol",
   "integration_type": "hub",
   "iot_class": "local_polling",
   "version": "0.2.0",
