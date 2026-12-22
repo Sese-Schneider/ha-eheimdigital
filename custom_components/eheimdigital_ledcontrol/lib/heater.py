@@ -195,7 +195,8 @@ class EheimDigitalHeater(EheimDigitalDevice):
         """Return the night temperature offset for Bio mode."""
         if self.heater_data is None:
             raise EheimDigitalDataMissingError
-        return self.heater_data["nReduce"] / 10
+        # Unlike the other temperatures, nReduce is in degrees, not tenths.
+        return self.heater_data["nReduce"]
 
     async def set_night_temperature_offset(
         self, night_temperature_offset: float
@@ -203,7 +204,7 @@ class EheimDigitalHeater(EheimDigitalDevice):
         """Set the night temperature offset for Bio mode."""
         if self.heater_data is None:
             return
-        await self.set_eheater_param({"nReduce": int(night_temperature_offset * 10)})
+        await self.set_eheater_param({"nReduce": night_temperature_offset})
 
     @property
     def day_start_time(self) -> time:

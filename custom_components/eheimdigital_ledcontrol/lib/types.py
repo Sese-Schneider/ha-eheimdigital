@@ -245,7 +245,7 @@ HeaterDataPacket = TypedDict(
         "partnerName": str,
         "dayStartT": int,
         "nightStartT": int,
-        "nReduce": int,
+        "nReduce": float,
         "alertState": int,
         "to": str,
     },
@@ -267,7 +267,7 @@ SetEheaterParamPacket = TypedDict(
         "partnerName": str,
         "dayStartT": int,
         "nightStartT": int,
-        "nReduce": int,
+        "nReduce": float,
         "from": Literal["USER"],
     },
 )

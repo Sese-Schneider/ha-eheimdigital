@@ -40,7 +40,7 @@ while those upstream contributions are reviewed and released.
 
 1. Install [HACS](https://hacs.xyz/) if it is not installed already.
 2. In **HACS > Integrations**, open the menu and select **Custom repositories**.
-3. Add `https://github.com/jowi24/ha-eheimdigital-ledcontrol` as an
+3. Add `https://github.com/Sese-Schneider/ha-eheimdigital` as an
    **Integration** repository.
 4. Install **EHEIM Digital LEDcontrol+**.
 5. Restart Home Assistant.
@@ -67,7 +67,10 @@ migrate its config entry into the built-in integration.
 
 The client library is vendored in
 `custom_components/eheimdigital_ledcontrol/lib/`. It is based on
-`eheimdigital` 1.7.1 plus LEDcontrol+ (`version: 3`) support.
+`eheimdigital` 1.7.1 plus LEDcontrol+ (`version: 3`) support and a corrected
+thermocontrol+e night temperature offset (`nReduce` is in degrees, not tenths).
+
+Run the tests with `uvx --with aiohttp --with yarl pytest`.
 
 The next upstream change, once the corresponding library support is accepted
 and released, is a Home Assistant Core PR that implements the same dynamic
