@@ -31,7 +31,7 @@ installed next to the built-in **EHEIM Digital** integration. Do not configure
 both against the same EHEIM hub at the same time: each maintains its own
 WebSocket connection.
 
-Config entries of versions before 0.2.0 are not migrated because the domain
+Config entries of versions before 1.0.0 are not migrated because the domain
 changed. Remove the old integration and add **EHEIM Alt** again.
 
 ## Development
