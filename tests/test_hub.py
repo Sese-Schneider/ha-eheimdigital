@@ -13,6 +13,7 @@ USRDTA = {
     "aqName": "Aquarium",
     "version": 5,
     "sysLED": 50,
+    "to": "USER",
 }
 
 
@@ -38,11 +39,11 @@ def test_usrdta_updates_known_device() -> None:
 
 
 def test_set_sys_led_requests_new_state() -> None:
-    """The new value is sent first and then read back from the device."""
+    """The new value is sent to the device first and then read back."""
     hub = create_hub()
 
     asyncio.run(hub.devices[MAC].set_sys_led(20))
 
     sent, request = (call.args[0] for call in hub.send_packet.await_args_list)
-    assert sent == {**USRDTA, "sysLED": 20}
+    assert sent == {**USRDTA, "sysLED": 20, "to": MAC, "from": "USER"}
     assert request == {"title": "GET_USRDTA", "to": MAC, "from": "USER"}
