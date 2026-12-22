@@ -11,7 +11,7 @@ from pathlib import Path
 _INIT = (
     Path(__file__).parents[1]
     / "custom_components"
-    / "eheimdigital_ledcontrol"
+    / "eheimdigital_alt"
     / "lib"
     / "__init__.py"
 )
