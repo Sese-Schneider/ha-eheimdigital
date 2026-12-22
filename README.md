@@ -9,6 +9,8 @@ embeds the required EHEIM client library.
   device `version: 3`.
 - It shows and sets the correct night temperature offset of the
   thermocontrol+e heater. The device uses degrees for this value, not tenths.
+- It adds water temperature, alert and heating entities for the thermocontrol+e,
+  and controls its system LED as a light.
 
 The version 3 light support is tracked upstream in
 [Home Assistant Core issue #160502](https://github.com/home-assistant/core/issues/160502),

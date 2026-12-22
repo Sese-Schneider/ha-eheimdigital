@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Any, ClassVar, override
 from .device import EheimDigitalDevice
 from .types import (
     EheimDigitalDataMissingError,
+    HeaterAlertState,
     HeaterDataPacket,
     HeaterMode,
     HeaterUnit,
@@ -37,6 +38,7 @@ class EheimDigitalHeater(EheimDigitalDevice):
             "night_temperature_offset",
             "day_start_time",
             "night_start_time",
+            "alert_state",
         },
         **EheimDigitalDevice.packet_mapping,
     }
@@ -158,6 +160,16 @@ class EheimDigitalHeater(EheimDigitalDevice):
         if self.heater_data is None:
             raise EheimDigitalDataMissingError
         return bool(self.heater_data["isHeating"])
+
+    @property
+    def alert_state(self) -> HeaterAlertState | None:
+        """Return the alert state, or None if the device reports an unknown value."""
+        if self.heater_data is None:
+            raise EheimDigitalDataMissingError
+        try:
+            return HeaterAlertState(self.heater_data["alertState"])
+        except ValueError:
+            return None
 
     @property
     def is_active(self) -> bool:
